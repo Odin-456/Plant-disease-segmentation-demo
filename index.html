@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plant Disease Detection System</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7fa;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #e0e0e0;
+      margin-bottom: 20px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+    }
+
+    .logo h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #2c7744;
+    }
+
+    .logo-icon {
+      margin-right: 10px;
+      color: #2c7744;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+    }
+
+    .video-panel {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .video-container {
+      position: relative;
+      width: 100%;
+      background-color: #000;
+      aspect-ratio: 16/9;
+    }
+
+    .video-feed {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background-image: url('/api/placeholder/800/450');
+      background-size: cover;
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('/api/placeholder/800/450');
+      background-size: cover;
+      opacity: 0.7;
+      display: none;
+    }
+
+    .view-controls {
+      padding: 15px;
+      background-color: #f9f9f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle-btn {
+      background-color: #fff;
+      border: 1px solid #ddd;
+      border-radius: 30px;
+      padding: 8px 15px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .toggle-option {
+      padding: 5px 15px;
+      border-radius: 20px;
+      cursor: pointer;
+      z-index: 1;
+      transition: color 0.3s ease;
+    }
+
+    .toggle-option.active {
+      color: #fff;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 120px;
+      height: calc(100% - 8px);
+      background-color: #2c7744;
+      border-radius: 20px;
+      transition: transform 0.3s ease;
+    }
+
+    .view-controls .right-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .control-btn {
+      background-color: #2c7744;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.2s;
+    }
+
+    .control-btn:hover {
+      background-color: #236035;
+    }
+
+    .control-btn.secondary {
+      background-color: #f0f0f0;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+
+    .control-btn.secondary:hover {
+      background-color: #e0e0e0;
+    }
+
+    .analysis-panel {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 15px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #2c7744;
+    }
+
+    .panel-content {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .analysis-card {
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .analysis-card h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .confidence-badge {
+      background-color: #e3f2fd;
+      color: #0d47a1;
+      font-size: 14px;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+
+    .high-confidence {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .medium-confidence {
+      background-color: #fff3e0;
+      color: #e65100;
+    }
+
+    .low-confidence {
+      background-color: #ffebee;
+      color: #c62828;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background-color: #e0e0e0;
+      border-radius: 3px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: #2c7744;
+      border-radius: 3px;
+    }
+
+    .detection-image {
+      width: 100%;
+      height: 120px;
+      border-radius: 4px;
+      object-fit: cover;
+      margin-top: 10px;
+    }
+
+    .toolbar {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 15px;
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .toggle-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: #2c7744;
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #4caf50;
+    }
+
+    .status-text {
+      font-weight: 500;
+    }
+
+    /* History panel styles */
+    .history-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 300px;
+      height: 100%;
+      background-color: #fff;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-panel.open {
+      transform: translateX(0);
+    }
+
+    .history-header {
+      padding: 15px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .history-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .history-item {
+      border-bottom: 1px solid #eee;
+      padding: 10px 0;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+    }
+
+    .history-thumbnail {
+      width: 70px;
+      height: 70px;
+      border-radius: 4px;
+      object-fit: cover;
+    }
+
+    .history-details {
+      flex: 1;
+    }
+
+    .history-item h4 {
+      margin: 0 0 5px 0;
+      font-size: 14px;
+    }
+
+    .history-item p {
+      margin: 0;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .history-timestamp {
+      font-size: 11px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <svg class="logo-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v8"></path>
+          <path d="M5 5.3C2.4 7.7 2.4 11.3 5 13.7c2.6 2.4 7.4 2.4 10 0 2.6-2.4 2.6-6.1 0-8.4C13.4 3.9 8.6 3.9 6 6.3"></path>
+          <path d="M8 20c0-4 8-4 8 0"></path>
+        </svg>
+        <h1>Plant Disease Detection System</h1>
+      </div>
+      <div class="status-indicator">
+        <div class="indicator"></div>
+        <span class="status-text">Connected to Drone</span>
+      </div>
+    </header>
+
+   <div class="main-content">
+      <div class="video-section">
+        <div class="video-panel">
+          <div class="video-container" style="position: relative; width: 640px; height: 480px;">
+        <!-- Video feed image from streaming URL -->
+            <!-- <img id="video-feed" src="{% url 'video_feed' %}" width="640" height="480" alt="Live video feed" />  -->
+            <video class="video-feed" width="640" height="480" autoplay playsinline></video>
+
+        <!-- Optional overlay div for additional UI effects -->
+            <div class="video-overlay" style="position: absolute; top: 0; left: 0; width: 640px; height: 480px; pointer-events: none;"></div>
+          </div>
+            <div class="view-controls" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+
+            <div class="toggle-btn">
+              <div class="toggle-slider"></div>
+              <div class="toggle-option active" data-view="normal">Normal View</div>
+              <div class="toggle-option" data-view="overlay">Detection Overlay</div>
+            </div>
+            <div class="right-controls">
+              <button class="control-btn secondary" id="zoom-out">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+                Zoom Out
+              </button>
+              <button class="control-btn secondary" id="zoom-in">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  <line x1="11" y1="8" x2="11" y2="14"></line>
+                  <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+                Zoom In
+              </button>
+              <button class="control-btn" id="capture-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                Capture Image
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="analysis-panel">
+        <div class="panel-header">
+          <h2>Disease Analysis</h2>
+          <div class="status-indicator">
+            <div class="indicator"></div>
+            <span class="status-text">Processing...</span>
+          </div>
+        </div>
+        <div class="panel-content">
+          <div class="analysis-card">
+            <h3>
+              Powdery Mildew
+              <span class="confidence-badge high-confidence">92%</span>
+            </h3>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: 92%"></div>
+            </div>
+            <p>Fungal infection affecting leaves and stems. Requires immediate treatment.</p>
+            <img src="/api/placeholder/260/120" alt="Powdery Mildew Detection" class="detection-image">
+          </div>
+
+          <div class="analysis-card">
+            <h3>
+              Leaf Spot
+              <span class="confidence-badge medium-confidence">78%</span>
+            </h3>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: 78%"></div>
+            </div>
+            <p>Bacterial infection causing circular spots on leaves. Early stage detected.</p>
+            <img src="/api/placeholder/260/120" alt="Leaf Spot Detection" class="detection-image">
+          </div>
+
+          <div class="analysis-card">
+            <h3>
+              Healthy Tissue
+              <span class="confidence-badge high-confidence">95%</span>
+            </h3>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: 95%"></div>
+            </div>
+            <p>Majority of foliage appears healthy with normal chlorophyll levels.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="control-group">
+        <button class="control-btn" id="history-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8v4l3 3"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          View History
+        </button>
+        <button class="control-btn secondary" id="export-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export Results
+        </button>
+      </div>
+      <div class="toggle-switch">
+        <span>Auto Detection</span>
+        <label class="switch">
+          <input type="checkbox" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- History Panel -->
+    <div class="history-panel" id="history-panel">
+      <div class="history-header">
+        <h2>Scan History</h2>
+        <button class="close-btn" id="close-history">×</button>
+      </div>
+      <div class="history-content">
+        <div class="history-item">
+          <img src="/api/placeholder/70/70" alt="History Thumbnail" class="history-thumbnail">
+          <div class="history-details">
+            <h4>Powdery Mildew Detection</h4>
+            <p>Confidence: 92%</p>
+            <span class="history-timestamp">Today, 14:32</span>
+          </div>
+        </div>
+
+        <div class="history-item">
+          <img src="/api/placeholder/70/70" alt="History Thumbnail" class="history-thumbnail">
+          <div class="history-details">
+            <h4>Leaf Spot Detection</h4>
+            <p>Confidence: 78%</p>
+            <span class="history-timestamp">Today, 14:28</span>
+          </div>
+        </div>
+
+        <div class="history-item">
+          <img src="/api/placeholder/70/70" alt="History Thumbnail" class="history-thumbnail">
+          <div class="history-details">
+            <h4>Healthy Scan</h4>
+            <p>No diseases detected</p>
+            <span class="history-timestamp">Today, 13:45</span>
+          </div>
+        </div>
+
+        <div class="history-item">
+          <img src="/api/placeholder/70/70" alt="History Thumbnail" class="history-thumbnail">
+          <div class="history-details">
+            <h4>Mosaic Virus Detection</h4>
+            <p>Confidence: 86%</p>
+            <span class="history-timestamp">Yesterday, 16:12</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  // Select the video element
+  const video = document.querySelector('.video-feed');
+
+  // Request access to the webcam
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(function(stream) {
+        video.srcObject = stream; // Set the video source to the webcam stream
+      })
+      .catch(function(err) {
+        console.error("Error accessing webcam: ", err);
+      });
+  } else {
+    alert('getUserMedia not supported in this browser.');
+  }
+</script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // View toggle functionality
+      const toggleOptions = document.querySelectorAll('.toggle-option');
+      const toggleSlider = document.querySelector('.toggle-slider');
+      const videoOverlay = document.querySelector('.video-overlay');
+
+      toggleOptions.forEach(option => {
+        option.addEventListener('click', function() {
+          // Update active state
+          toggleOptions.forEach(opt => opt.classList.remove('active'));
+          this.classList.add('active');
+
+          // Move slider
+          const isOverlay = this.dataset.view === 'overlay';
+          toggleSlider.style.transform = isOverlay ? 'translateX(100%)' : 'translateX(0)';
+
+          // Show/hide overlay
+          videoOverlay.style.display = isOverlay ? 'block' : 'none';
+        });
+      });
+
+      // History panel functionality
+      const historyBtn = document.getElementById('history-btn');
+      const closeHistoryBtn = document.getElementById('close-history');
+      const historyPanel = document.getElementById('history-panel');
+
+      historyBtn.addEventListener('click', function() {
+        historyPanel.classList.add('open');
+      });
+
+      closeHistoryBtn.addEventListener('click', function() {
+        historyPanel.classList.remove('open');
+      });
+
+      // Capture button effect
+      const captureBtn = document.getElementById('capture-btn');
+      captureBtn.addEventListener('click', function() {
+        this.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          Captured!
+        `;
+
+        setTimeout(() => {
+          this.innerHTML = `
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            Capture Image
+          `;
+        }, 1500);
+      });
+    });
+
+  </script>
+</body>
+</html>
